@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `script/vendor_jekyll.rb` copies the Jekyll plugin into a site's
+  `_plugins/cjk_index/`, so a site can use cjk_index without the gem in its
+  `Gemfile` (for the CollectionBuilder add-on). `--check` reports a copy that
+  is out of date. The gem itself is unchanged.
+
 ## 1.1.2 (2026-11-14)
 
 - Jekyll: on a CollectionBuilder site (one with `_data/config-search.csv`),

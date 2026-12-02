@@ -274,6 +274,25 @@ The preset follows CollectionBuilder's own search settings: fields with
 column; set `filters:` to change them. A working example:
 https://github.com/nakamura196/cb-ja-demo
 
+### Without the gem: a copy in `_plugins/`
+
+Jekyll loads every `.rb` file under a site's `_plugins/`. To use cjk_index
+without changing the site's `Gemfile` (as the
+[CollectionBuilder add-on](https://github.com/nakamura196/cjk-search_cb-add-on)
+does), copy the Jekyll plugin there:
+
+```sh
+ruby script/vendor_jekyll.rb path/to/site            # writes path/to/site/_plugins/cjk_index/
+ruby script/vendor_jekyll.rb path/to/site --check    # exit 1 if the copy is out of date
+```
+
+The copy keeps `lib/` and `data/` side by side, with the licenses and a
+`README.md` naming the version. It leaves out the Rake task, the command-line
+tool and the Bridgetown plugin, which require other gems. The gem stays the
+source of truth: run the script again rather than editing the copy, and do not
+list the gem in the `Gemfile` as well. The copy does not run where Jekyll's
+`safe` mode ignores `_plugins/` (GitHub Pages without Actions).
+
 ## Bridgetown
 
 Tested with Bridgetown 2.2.2. Node is not needed.
