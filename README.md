@@ -293,6 +293,16 @@ source of truth: run the script again rather than editing the copy, and do not
 list the gem in the `Gemfile` as well. The copy does not run where Jekyll's
 `safe` mode ignores `_plugins/` (GitHub Pages without Actions).
 
+### Copies in other repositories
+
+These repositories carry a copy made by `script/vendor_jekyll.rb`:
+
+- [cjk-search_cb-add-on](https://github.com/nakamura196/cjk-search_cb-add-on): `_plugins/cjk_index/`
+- [cb-multilingual](https://github.com/nakamura196/cb-multilingual): `_plugins/cjk_index/`
+
+Fix the gem, not the copies. After a release, run the script on each and open a pull
+request there; `--check` tells whether a copy matches this checkout.
+
 ## Bridgetown
 
 Tested with Bridgetown 2.2.2. Node is not needed.
