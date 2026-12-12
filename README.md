@@ -278,7 +278,7 @@ https://github.com/nakamura196/cb-ja-demo
 
 Jekyll loads every `.rb` file under a site's `_plugins/`. To use cjk_index
 without changing the site's `Gemfile` (as the
-[CollectionBuilder add-on](https://github.com/nakamura196/cjk-search_cb-add-on)
+[CollectionBuilder add-on](https://github.com/CollectionBuilder/cjk-search_cb-add-on)
 does), copy the Jekyll plugin there:
 
 ```sh
@@ -297,8 +297,8 @@ list the gem in the `Gemfile` as well. The copy does not run where Jekyll's
 
 These repositories carry a copy made by `script/vendor_jekyll.rb`:
 
-- [cjk-search_cb-add-on](https://github.com/nakamura196/cjk-search_cb-add-on): `_plugins/cjk_index/`
-- [cb-multilingual](https://github.com/nakamura196/cb-multilingual): `_plugins/cjk_index/`
+- [cjk-search_cb-add-on](https://github.com/CollectionBuilder/cjk-search_cb-add-on): `_plugins/cjk_index/`
+- [cb-multilingual](https://github.com/CollectionBuilder/cb-multilingual): `_plugins/cjk_index/`
 
 Fix the gem, not the copies. After a release, run the script on each and open a pull
 request there; `--check` tells whether a copy matches this checkout.
