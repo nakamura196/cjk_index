@@ -295,3 +295,10 @@ Changed: the three sites now use [ja, zh-safe].
 Open: [ja, zh] gives no hint of the chaining. Options: say so in the README
 next to the table list, or warn at build time when a group holds two
 characters that each table keeps apart. Not decided.
+
+## 2026-12-18: the README warns against [ja, zh]
+
+Decided: the open point of 2026-11-27 is settled with the README only, in
+English and Japanese. The setup examples now use [ja, zh-safe].
+Not chosen: a warning at build time. [ja, zh] is a valid choice for some
+sites (it finds 実録 from 实录), and they would see the warning at every build.
