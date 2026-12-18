@@ -102,7 +102,7 @@ module CJKIndex
                     .map { |doc| { ref: @refs[doc], score: 0.0, fields: [] } }
       end
 
-      scores = Hash.new(0.0)
+      parts_of = Hash.new { |h, k| h[k] = [] } # doc => what each hit adds to its score
       matched_fields = Hash.new { |h, k| h[k] = [] }
       docs_so_far = nil
 
@@ -126,22 +126,27 @@ module CJKIndex
           hits[key] = tf if tf.positive?
         end
         docs = hits.keys.map { |key| key / nf }.to_set
-        docs &= docs_so_far if docs_so_far
-        return [] if docs.empty?
+        docs_so_far = docs_so_far ? docs_so_far & docs : docs
+        return [] if docs_so_far.empty?
 
-        docs_so_far = docs
+        # idf counts every document with the phrase, not only those that also
+        # have the phrases before it: the order of the words does not matter.
         idf = Math.log(1 + ((n - docs.size + 0.5) / (docs.size + 0.5)))
         weight = expanded ? EXPANDED : 1
         hits.each do |key, tf|
           doc = key / nf
           field = key % nf
           norm = 1 - B + (B * @lengths[key] / @avg_length[field])
-          scores[doc] += weight * @boosts[field] * idf * (tf * (K1 + 1)) / (tf + (K1 * norm))
+          parts_of[doc] << (weight * @boosts[field] * idf * (tf * (K1 + 1)) / (tf + (K1 * norm)))
           matched_fields[doc] |= [@fields[field]]
         end
       end
 
       docs_so_far = docs_so_far.select { |doc| pass?(doc, conditions) } if conditions
+      # Added smallest first, so that rounding does not depend on the order of
+      # the words either and equal scores stay equal. (Not Array#sum, which
+      # rounds differently from the browser.)
+      scores = docs_so_far.to_h { |doc| [doc, parts_of[doc].sort.inject(:+)] }
       docs_so_far.sort_by { |doc| [-scores[doc], doc] }
                  .map { |doc| { ref: @refs[doc], score: scores[doc], fields: matched_fields[doc] } }
     end

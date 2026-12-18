@@ -66,6 +66,17 @@ class TestRuntime < Minitest::Test
     assert_equal [%w[exact], %w[exact scattered]], search(b, ["東京大学", "東京 大学"])
   end
 
+  # The same case as in TestSearcher.
+  def test_word_order_does_not_change_the_ranking
+    b = CJKIndex::Builder.new(fields: %w[title])
+    b.add("maps", "title" => "地図 地図 植物")
+    b.add("plants", "title" => "地図 植物 植物")
+    3.times { |i| b.add("map#{i}", "title" => "地図 建物 写真") }
+    b.add("plant", "title" => "植物 建物 写真")
+    3.times { |i| b.add("other#{i}", "title" => "建物 写真 絵画") }
+    assert_equal [%w[plants maps]] * 2, search(b, ["地図 植物", "植物 地図"])
+  end
+
   def test_latin_prefix_and_typo
     b = CJKIndex::Builder.new(fields: %w[title])
     b.add("a", "title" => "IIIF Manifest 解説")

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Ranking of queries with two or more words: each word is now weighted by the
+  number of records that contain it (the usual idf). Before, the second and
+  later words were weighted by the number of records that also had the words
+  before them, so the order of the words could change the order of the
+  results. The same records are found, and queries of one word rank as before;
+  scores of longer queries change. The last Latin word of a query still also
+  matches longer words, so its place matters. No need to rebuild indexes.
 - `script/vendor_jekyll.rb` copies the Jekyll plugin into a site's
   `_plugins/cjk_index/`, so a site can use cjk_index without the gem in its
   `Gemfile` (for the CollectionBuilder add-on). `--check` reports a copy that
