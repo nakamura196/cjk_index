@@ -29,6 +29,25 @@ class TestSearcher < Minitest::Test
     assert_equal [%w[exact], %w[exact scattered]], refs(CJKIndex::Searcher.new(b), "東京大学", "東京 大学")
   end
 
+  # 地図 is in 5 records and 植物 in 3; only "maps" and "plants" have both.
+  # Each word counts by its own number of records, whatever words come before
+  # it, so the rarer 植物 decides the order of the results.
+  def test_word_order_does_not_change_the_ranking
+    b = CJKIndex::Builder.new(fields: %w[title])
+    b.add("maps", "title" => "地図 地図 植物")
+    b.add("plants", "title" => "地図 植物 植物")
+    3.times { |i| b.add("map#{i}", "title" => "地図 建物 写真") }
+    b.add("plant", "title" => "植物 建物 写真")
+    3.times { |i| b.add("other#{i}", "title" => "建物 写真 絵画") }
+    s = CJKIndex::Searcher.new(b)
+    assert_equal [%w[plants maps]] * 2, refs(s, "地図 植物", "植物 地図")
+
+    # The score of two words is the sum of the scores of each.
+    score = ->(query) { s.search(query).to_h { |r| [r[:ref], r[:score]] } }
+    both, map, plant = ["地図 植物", "地図", "植物"].map(&score)
+    both.each { |ref, value| assert_in_delta map[ref] + plant[ref], value, 1e-12 }
+  end
+
   def test_latin_prefix_and_typo
     b = CJKIndex::Builder.new(fields: %w[title])
     b.add("a", "title" => "IIIF Manifest 解説")
@@ -119,6 +138,25 @@ class TestSearcherMatchesRuntime < Minitest::Test
     assert QUERIES.count { |q| !s.search(q).empty? } >= 20, "most queries should match something"
     ruby_marks = QUERIES.map { |q| texts.map { |t| [s.highlight(t, q), s.excerpt(t, q, 12)] } }
     assert_equal js_marks, ruby_marks
+  end
+
+  # Many records with equal scores: rounding must not reorder them.
+  def test_every_order_of_the_words_gives_the_same_results
+    words = %w[地図 植物 建物 写真 絵画]
+    random = Random.new(1)
+    pick = ->(sizes) { Array.new(random.rand(sizes)) { words.sample(random: random) }.join(" ") }
+    queries = words.combination(3).flat_map { |c| c.permutation.map { |q| q.join(" ") } }
+    5.times do
+      b = CJKIndex::Builder.new(fields: %w[title subject], boosts: { "title" => 3 })
+      60.times { |i| b.add("d#{i}", "title" => pick.(1..6), "subject" => pick.(0..4)) }
+      s = CJKIndex::Searcher.new(b)
+      ruby = queries.map { |q| s.search(q).map { |r| [r[:ref], r[:score]] } }
+      js = node(b.normalizer, [b.to_h, queries, []]).first.map { |rs| rs.map { |r| [r["ref"], r["score"]] } }
+      [ruby, js].each do |results|
+        results.each_slice(6).with_index { |same, i| assert_equal 1, same.uniq.size, queries[i * 6] }
+      end
+      assert_equal(ruby.map { |rs| rs.map(&:first) }, js.map { |rs| rs.map(&:first) })
+    end
   end
 
   def test_same_results_as_browser_with_japanese_table
