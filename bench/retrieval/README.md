@@ -46,7 +46,7 @@ folding, and some are traps built to catch wrong matches:
 The relevant records were fixed before any engine ran (commit 6153888):
 
 1. `pool.py` collected, for each query, every record containing one of the
-   spellings listed by hand in `queries.tsv` (no cjk_index code involved).
+   spellings listed in `queries.tsv` (no cjk_index code involved).
 2. Each (query, record) pair was judged against the rules in `judging.md`,
    from the contexts in `pools/`, without seeing any engine's output. The
    judging was done by an LLM (Anthropic's Claude Opus 5.5; two instances,
@@ -115,7 +115,8 @@ What this shows:
   outside it, for every engine.
 - The judges were an LLM, not people who use these collections, and one
   reading per pair; the notes in `qrels/` say why each 0 was given.
-- The queries were chosen by the author of cjk_index, knowing what it folds.
+- The queries, the listed spellings and the judging rules were drafted with an
+  LLM (Claude), knowing what cjk_index folds.
   The trap queries were added to measure its errors, not to be typical.
 - Aozora works are literature, not catalog records; only the first 200
   characters are indexed.
