@@ -231,7 +231,7 @@ end
 # _config.yml
 cjk_index:
   output: assets/cjk-index        # default
-  variants: [ja]                  # default; [ja, zh] adds Traditional/Simplified Chinese
+  variants: [ja]                  # default; [ja, zh-safe] adds Traditional/Simplified Chinese
   indexes:
     - name: posts                 # -> assets/cjk-index/posts.json
       collection: posts
@@ -263,7 +263,7 @@ with `preset: collectionbuilder` and `variants: [ja]`. Set `cjk_index:` in
 
 ```yaml
 cjk_index:
-  variants: [ja, zh]
+  variants: [ja, zh-safe]
 ```
 
 The preset follows CollectionBuilder's own search settings: fields with
@@ -392,6 +392,14 @@ Traditional Chinese: 後 and 后, 發 and 髮 (both 发), 機 and 机. Combined 
 those pairs out, so a Simplified query 发展 does not find 發展. Use `zh-safe`
 for Japanese sites that should also match Simplified queries, and `zh` for
 Chinese sites.
+
+**Avoid `[ja, zh]` for Japanese material.** Together, the two tables join
+characters that neither joins alone: 麵 goes to 麺 in `ja` and to 面 in `zh`,
+so 面 and 麺 become one. The same happens to 歴 and 暦, 髪 and 発, and others.
+On one catalog the query 麺 found 674 records, all of them for 面.
+`[ja, zh-safe]` keeps these apart. It also leaves out some pairs you may want,
+such as 録/录 (so 实录 does not find 実録); add those in a table of your own
+(below).
 
 Hangul needs no table: precomposed syllables and conjoining jamo are folded
 by Unicode normalization. `ko` is for old Hangul stored in the Private Use
