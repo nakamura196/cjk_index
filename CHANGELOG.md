@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.3 (2026-12-18)
 
 - Ranking of queries with two or more words: each word is now weighted by the
   number of records that contain it (the usual idf). Before, the second and
