@@ -4,9 +4,9 @@
 
 A record goes into the pool of a query when one of its fields contains one of
 the spellings listed for the query in queries.tsv (after NFKC, which folds
-full-width and half-width forms). The spellings were written by hand, so the
-pool does not depend on cjk_index's variant table. Writes pools/<corpus>.tsv:
-one line per record and query, with every occurrence in context.
+full-width and half-width forms). The spellings come from that list, not from
+cjk_index's variant table. Writes pools/<corpus>.tsv: one line per record and
+query, with every occurrence in context.
 """
 import csv
 import json
