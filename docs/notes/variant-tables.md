@@ -302,3 +302,97 @@ Decided: the open point of 2026-11-27 is settled with the README only, in
 English and Japanese. The setup examples now use [ja, zh-safe].
 Not chosen: a warning at build time. [ja, zh] is a valid choice for some
 sites (it finds 実録 from 实录), and they would see the warning at every build.
+
+## 2026-12-19: first answer on C2 and C3 (Chinese reader)
+
+A researcher in Japanese linguistics whose first language is Chinese answered
+checklist items C2 and C3 by email (asked in Japanese, 2026-12-18).
+
+- C3: a query 发展 should also find 發展. 发 stands for both 發 and 髮, so some
+  hits will be unrelated, but missing relevant records is worse.
+- C2: a query 后 should also find records with 後 (e.g. 以後), for the same
+  reason.
+- General view: in searching research material, a few unrelated hits are
+  acceptable; the reader checks each result and picks what is needed. Recall
+  matters more than precision.
+
+This is the opposite of the choice made on 2026-11-27 ([ja, zh-safe] on the
+three sites), but the two answer different questions. The question here was
+about a Chinese query; the 2026-11-27 problem was a Japanese query (机 finding
+748 records of 機, 麺 finding 面).
+
+Idea, not tried: expand Simplified-only characters on the query side,
+one-to-many (发 → 发|發|髮), and keep the index folded with [ja, zh-safe].
+发 is not a Japanese kanji, so Japanese queries are unaffected. 后 and 机 are
+Japanese kanji, so the same expansion would bring back the 2026-11-27 problem
+for them; they need a separate decision (后 → 後 adds little noise in Japanese
+text, 机 → 機 adds a lot). Needs counts on the three sites before deciding.
+
+Not known: one reader so far; C1, C4–C6 and the Japanese items are unanswered.
+
+## 2026-12-19: counts for query-side expansion on the three sites
+
+Measured: the same three sites as on 2026-11-27 (1,610 / 1,700 / 2,764
+records, indexed fields of config-search.csv), folded with [ja, zh-safe]. For
+every Simplified character S that zh links to a Traditional form and zh-safe
+does not (336 characters), a query S was expanded to S plus each Traditional
+source, and the records containing each were counted. S was called Japanese
+if it is a Joyo or Jinmeiyo kanji (Unihan 18.0 kJoyoKanji, kJinmeiyoKanji) or
+a form in the ja table: 119 are, 217 are Simplified-only.
+
+| | site 1 | site 2 | site 3 |
+|---|---|---|---|
+| Simplified-only S that gain records | 68 | 53 | 39 |
+| records added, summed over those S | 1,023 | 1,557 | 568 |
+| Japanese S that gain records | 25 | 22 | 12 |
+| records added, summed over those S | 1,228 | 1,822 | 776 |
+
+Simplified-only: before expansion these queries find nothing (no Simplified
+text in the records), so every added record is a record a Chinese query now
+reaches: 团 → 団 404, 查 → 査 175, 种 → 種 156, 录 → 録 148, 个 → 個 133,
+发 → 発 25 / 33. Unrelated hits come only where S has two sources and both
+occur: 复 (復 62, 複 9), 并 (並 41, 併 21), 个 (個 132, 箇 1), 冲 (沖 3, 衝 2),
+发 (發 25, 髮 1), 历, 汇, 钟. Small, and the kind of noise the reader on
+2026-12-19 accepted. Japanese queries never contain these characters.
+
+Japanese S: the added records are mostly noise for a Japanese query. 系 → 係
+828, 机 → 機 747 / 323, 据 → 據 350, 采 → 採 275 / 102, 志 → 誌 172,
+后 → 後 57 / 158 / 7, 制 → 製 94. A query cannot tell a Chinese 后 from a
+Japanese 后.
+
+Claim candidate: on Japanese collections, one-to-many expansion of
+Simplified-only characters at query time gives Chinese queries the recall a
+Chinese reader asked for, without changing any Japanese query (table above).
+
+Not tried: implementing it. The index stays as it is; only the query side
+(Ruby and the browser runtime) would change. Not decided: whether 后 (and
+other Japanese S) should be expanded too, perhaps only when the query has
+other Simplified-only characters. Counts and script are kept outside the
+repository (site data).
+
+## 2026-12-19: correction to the counts above
+
+The split above counted S as Japanese only if it is Joyo, Jinmeiyo or in the
+ja table. Old records use other kanji too: 舍, 游, 烟, 迹, 并, 冢, 雕 occur in
+the Japanese text of the three sites, and expanding them would change
+Japanese queries (宿舍 would find 捨). Recounted with JIS X 0208 (Unihan
+kJis0) added to the Japanese set: 173 S are Japanese, 163 Simplified-only.
+
+| | site 1 | site 2 | site 3 |
+|---|---|---|---|
+| Simplified-only S that gain records | 50 | 37 | 27 |
+| records added, summed over those S | 907 | 1,274 | 476 |
+| Japanese S that gain records | 43 | 38 | 24 |
+| records added, summed over those S | 1,344 | 2,105 | 868 |
+
+Moved to the Japanese side by this: 个 价 冢 冲 几 厂 咸 奸 并 广 愿 挂 杰 泄
+游 溯 烟 舍 范 苹 荐 迹 雕 吊 愈. With the JIS rule, of the 163 Simplified-only
+S, those that occur in the records (说 40, 馆 140, 绿 51, …) already fold to
+their Traditional form through zh-safe, so expanding them adds nothing; the
+one exception is 开 in one record. Unrelated hits that remain: 复 (復 62,
+複 9), 发 (發 25, 髮 1), 历, 汇, 钟. 团 → 団 (404), 查 → 査 (175),
+录 → 録 (148) are unchanged.
+
+The claim candidate above stands with "Simplified-only" read as "not in JIS
+X 0208". Still not known: whether the added records are relevant (counted by
+character, not judged), and whether Chinese readers search these sites at all.
