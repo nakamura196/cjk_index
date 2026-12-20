@@ -16,6 +16,7 @@ module CJKIndex
           # Block form: a replacement string would treat its backslashes as
           # back-references and drop half of the regexp escapes.
           .sub("/*@VARIANTS@*/{}") { JSON.generate(normalizer.variants) }
+          .sub("/*@EXPAND@*/{}") { JSON.generate(normalizer.expansion) }
           .sub("/*@TABLES@*/[]") { JSON.generate(normalizer.tables) }
           .sub("/*@DIGEST@*/''") { JSON.generate(normalizer.digest) }
           .sub("/*@CJK@*/''") { JSON.generate(Tokenizer.char_class(Tokenizer::CJK_RANGES)) }
