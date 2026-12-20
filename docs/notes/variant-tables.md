@@ -396,3 +396,21 @@ one exception is 开 in one record. Unrelated hits that remain: 复 (復 62,
 The claim candidate above stands with "Simplified-only" read as "not in JIS
 X 0208". Still not known: whether the added records are relevant (counted by
 character, not judged), and whether Chinese readers search these sites at all.
+
+## 2026-12-19: expand: [zh] implemented, checked on one site
+
+Added `expand: [zh]` (data/zh-expand.tsv, 163 characters; query side only,
+off by default). Checked on site 2 (1,700 records) with [ja, zh-safe], Ruby
+searcher and the browser runtime under Node give the same counts:
+
+| query | without expand | with expand |
+|---|---|---|
+| 团体 | 0 | 125 |
+| 记录 | 0 | 53 |
+| 历史 | 0 | 105 |
+| 复 | 0 | 67 |
+| 发 | 0 | 33 |
+| 机 (Japanese) | 1 | 1 |
+| 后 (Japanese) | 2 | 2 |
+
+Highlighting 发展 复 in 工学部の發展と復旧 marks 發展 and 復.
