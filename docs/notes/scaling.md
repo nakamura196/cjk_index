@@ -355,3 +355,23 @@ Not checked:
   "the shard … is not loaded; use searchAsync(query)".
 - Served by `python3 -m http.server` on 127.0.0.1: no real network latency,
   no CDN cache. Safari, Firefox and phones are still not checked.
+
+## 2026-12-22: index against a sequential scan
+
+Why: for small collections, folding plus a sequential scan may be enough. When
+is the index worth it?
+
+Measured: bench/scan/ (build.rb, scan.mjs), 100 to 16,951 catalog records and
+100 to 3,000 full texts; table in bench/scan/README.md.
+
+Found: the scan takes at most 4.6 ms at 16,951 catalog records and 37 ms at
+3,000 full texts, and finds the same records. The index as one file is 3 to 4
+times the size of the folded text and slower to load, so for a site that
+loads everything the scan is the better choice. The split index is what pays:
+72 KB plus a median of 39 KB per query, against 4.0 MB of folded text.
+
+Claim candidate: for client-side search of CJK collections, the case for an
+inverted index is the bytes a page must load, not query time (bench/scan/).
+
+Limits: Node on a fast, busy machine; no phone, no real network, no memory;
+order of results and Latin-script queries not compared.
