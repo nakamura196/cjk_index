@@ -60,7 +60,7 @@ module CJKIndex
     # ---- build -------------------------------------------------------------
 
     def build_command(argv, stdin, stdout)
-      opts = { fields: nil, boosts: {}, filters: {}, variants: Normalizer::DEFAULT_TABLES }
+      opts = { fields: nil, boosts: {}, filters: {}, variants: Normalizer::DEFAULT_TABLES, expand: [] }
       output = runtime = nil
       parser = OptionParser.new do |o|
         o.banner = "Usage: cjk_index build [FILE|-] [options]\n" \
@@ -74,6 +74,7 @@ module CJKIndex
           opts[:filters][name] = spec
         end
         o.on("--variants LIST", Array, "variant tables: ja (default), zh-safe, zh, ko, or table files") { |v| opts[:variants] = v }
+        o.on("--expand LIST", Array, "query-side expansion of Simplified characters: zh") { |v| opts[:expand] = v }
         o.on("-o", "--output PATH", "index file (default: standard output)") { |v| output = v }
         o.on("--runtime PATH", "also write the browser script for these variants") { |v| runtime = v }
       end
@@ -90,7 +91,7 @@ module CJKIndex
 
     # Builds an index from records (an Array of Hashes with string keys).
     # Shared by the command and CJKIndex::RakeTask.
-    def build_index(records:, ref: nil, fields: nil, boosts: {}, filters: {}, variants: Normalizer::DEFAULT_TABLES)
+    def build_index(records:, ref: nil, fields: nil, boosts: {}, filters: {}, variants: Normalizer::DEFAULT_TABLES, expand: [])
       raise Error, "no records" if records.empty?
 
       keys = records.first.keys.map(&:to_s)
@@ -104,7 +105,7 @@ module CJKIndex
       raise Error, "no such field in the records: #{missing.uniq.join(', ')} (fields: #{keys.join(', ')})" unless missing.empty?
 
       builder = Builder.new(fields: fields, boosts: boosts, filters: filters,
-                            normalizer: Normalizer.new(tables: Array(variants).map(&:to_s)))
+                            normalizer: Normalizer.new(tables: Array(variants).map(&:to_s), expand: expand))
       records.each do |record|
         value = record[ref] || record[ref.to_sym]
         builder.add(value, record) unless value.to_s.empty?
@@ -193,15 +194,17 @@ module CJKIndex
 
     def runtime_command(argv, stdout)
       variants = Normalizer::DEFAULT_TABLES
+      expand = []
       output = nil
       OptionParser.new do |o|
         o.banner = "Usage: cjk_index runtime [options]"
         o.on("--variants LIST", Array, "variant tables: ja (default), zh-safe, zh, ko, or table files; must match the index") { |v| variants = v }
+        o.on("--expand LIST", Array, "query-side expansion of Simplified characters: zh") { |v| expand = v }
         o.on("-o", "--output PATH", "script file (default: standard output)") { |v| output = v }
       end.parse!(argv)
       raise Error, "too many arguments: #{argv.join(' ')}" unless argv.empty?
 
-      write_output(output, stdout, Runtime.source(normalizer: Normalizer.new(tables: variants)))
+      write_output(output, stdout, Runtime.source(normalizer: Normalizer.new(tables: variants, expand: expand)))
     end
 
     # ---- helpers -----------------------------------------------------------

@@ -232,6 +232,7 @@ end
 cjk_index:
   output: assets/cjk-index        # default
   variants: [ja]                  # default; [ja, zh-safe] adds Traditional/Simplified Chinese
+  expand: [zh]                    # optional: 发展 also finds 發展 (query side, see "Variant tables")
   indexes:
     - name: posts                 # -> assets/cjk-index/posts.json
       collection: posts
@@ -400,6 +401,36 @@ On one catalog the query 麺 found 674 records, all of them for 面.
 `[ja, zh-safe]` keeps these apart. It also leaves out some pairs you may want,
 such as 録/录 (so 实录 does not find 実録); add those in a table of your own
 (below).
+
+### Expanding Simplified queries (`expand: [zh]`)
+
+With `[ja, zh-safe]`, the query 发展 finds nothing, because 发 comes from
+two Traditional characters (發 and 髮) and `zh-safe` keeps only one-to-one
+pairs. A Chinese reader may prefer a few unrelated hits to missing 發展.
+
+```yaml
+cjk_index:
+  variants: [ja, zh-safe]
+  expand: [zh]        # default: none
+```
+
+With `expand: [zh]`, a Simplified character in a query also searches the
+Traditional characters it comes from (发 → 發, 髮; 复 → 復, 複). Then 发展
+finds 發展 and 発展. This costs some unrelated hits: 复 also finds 複 as well
+as 復, and 发 finds 髪. The word is searched with each of its characters
+replaced in turn, and the expanded hits rank lower (as prefix matches do).
+The same expansion marks the matches in highlights and excerpts (at most 64
+spellings of a word).
+
+Only characters that Japanese does not use are expanded: 163 of them
+(`data/zh-expand.tsv`). 后, 机 and 系 are not, because 后, 机 and 系 occur in
+Japanese text, and a Japanese query 机 must not find 機. So 后 does not find 後.
+
+It works on the query only. The index and its digest do not change, so
+nothing needs a rebuild. Change the runtime script (`cjk_index runtime
+--variants ja,zh-safe --expand zh`, or the Jekyll build); the Ruby `Searcher`
+reads `expand` from the index. On the command line, give `--expand zh` to
+`build` (it is written to the index) and to `runtime`.
 
 Hangul needs no table: precomposed syllables and conjoining jamo are folded
 by Unicode normalization. `ko` is for old Hangul stored in the Private Use

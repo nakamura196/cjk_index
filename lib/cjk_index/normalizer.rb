@@ -29,6 +29,11 @@ module CJKIndex
   # site's folder for Jekyll and Bridgetown, the current folder otherwise).
   # The index records the entry as written, not the resolved path.
   #
+  # Query-side expansion (expand: [zh], data/zh-expand.tsv): a Simplified
+  # character that Japanese does not use (发, 复) also searches its
+  # Traditional sources (發 髮, 復 複). It only widens the query. It does not
+  # change normalize, the index or digest, so no rebuild is needed.
+  #
   # Table format: UTF-8 lines "variant<TAB>folded", optionally followed by
   # another tab and a comment column; lines starting with "#" are comments.
   # "folded" may be several characters.
@@ -47,6 +52,9 @@ module CJKIndex
       "ko" => "ko-hanyang-pua.tsv"
     }.freeze
     DEFAULT_TABLES = %w[ja].freeze
+    EXPAND_TABLES = { "zh" => "zh-expand.tsv" }.freeze
+    # Most spellings of one query word that highlighting tries.
+    MAX_COMBINATIONS = 64
 
     # Katakana ァ (U+30A1) .. ヶ (U+30F6) map to hiragana by subtracting 0x60.
     KATAKANA_FIRST = 0x30A1
@@ -97,13 +105,18 @@ module CJKIndex
       end
     end
 
-    attr_reader :tables, :variants, :digest
+    attr_reader :tables, :variants, :digest, :expand
 
     KATAKANA = "#{KATAKANA_FIRST.chr(Encoding::UTF_8)}-#{KATAKANA_LAST.chr(Encoding::UTF_8)}"
     HIRAGANA = "#{(KATAKANA_FIRST - KANA_OFFSET).chr(Encoding::UTF_8)}-#{(KATAKANA_LAST - KANA_OFFSET).chr(Encoding::UTF_8)}"
 
-    def initialize(tables: DEFAULT_TABLES, base: Dir.pwd)
+    def initialize(tables: DEFAULT_TABLES, base: Dir.pwd, expand: [])
       @tables = tables.map(&:to_s).uniq.freeze
+      @expand = Array(expand).map(&:to_s).uniq.freeze
+      unknown = @expand - EXPAND_TABLES.keys
+      unless unknown.empty?
+        raise ArgumentError, "unknown expand table #{unknown.first.inspect}: not one of #{EXPAND_TABLES.keys.join(', ')}"
+      end
       @base = base
       @variants = build_variants.freeze
       keys = @variants.keys.select { |k| k.length == 1 }
@@ -111,6 +124,37 @@ module CJKIndex
       # What the tables fold, not their names: an index built with an older
       # "ja" table must not be read with a newer one.
       @digest = Digest::SHA256.hexdigest(JSON.generate(@variants.sort)).slice(0, 16).freeze
+    end
+
+    # { "发" => ["発", "髪"], ... }: for a character of a folded query, the
+    # folded forms of the characters it also stands for. Empty without expand.
+    def expansion
+      @expansion ||= @expand.each_with_object({}) do |name, map|
+        File.foreach(File.join(DATA_DIR, EXPAND_TABLES.fetch(name)), chomp: true, encoding: "UTF-8") do |line|
+          next if line.strip.empty? || line.start_with?("#")
+
+          simp, trads = line.split("\t")
+          key = normalize(simp)
+          list = trads.split.map { |t| normalize(t) }.reject { |t| t.empty? || t == key }
+          map[key] = ((map[key] || []) | list).freeze
+        end
+      end.freeze
+    end
+
+    # The spellings of a folded query word with every character that has an
+    # expansion replaced in turn: the word first, then up to
+    # MAX_COMBINATIONS - 1 others (the product is cut off there).
+    def spellings(word)
+      return [word] if expansion.empty? || word.length < 1
+
+      options = word.each_char.map { |ch| [ch] + expansion.fetch(ch, []) }
+      return [word] if options.all? { |o| o.length == 1 }
+
+      out = [""]
+      options.each do |opts|
+        out = out.product(opts).map(&:join).first(MAX_COMBINATIONS)
+      end
+      out.uniq
     end
 
     # Raises unless data (an index) was built with the same tables as this

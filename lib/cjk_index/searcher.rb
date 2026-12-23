@@ -57,7 +57,7 @@ module CJKIndex
         end
       end
 
-      @normalizer = normalizer || @builder&.normalizer || Normalizer.new(tables: data["variants"])
+      @normalizer = normalizer || @builder&.normalizer || Normalizer.new(tables: data["variants"], expand: data["expand"] || [])
       @normalizer.check!(data)
 
       if data["shards"] && !@load_shard
@@ -326,13 +326,23 @@ module CJKIndex
     # Alternatives for one query token: itself, and for Latin words the index
     # words it is a prefix of (last word only) or one edit away from.
     def alternatives(token, last)
-      return [[token], false] unless latin?(token)
+      return expand_cjk(token) unless latin?(token)
 
       has = @shard_first ? token?(token) : @latin_set.include?(token)
       out = has ? [token] : []
       out.concat(with_prefix(token)) if @prefix && last
       out.concat(latin_tokens.select { |k| one_edit?(token, k) }) if @typos && !has && token.length >= 5
       [out, !out.empty? && out.first != token]
+    end
+
+    # The token, then (expand: [zh]) the index tokens made by replacing a
+    # character with the folded Traditional forms it stands for (发 -> 発, 髪).
+    def expand_cjk(token)
+      return [[token], false] if @normalizer.expansion.empty?
+
+      out = @normalizer.spellings(token).select { |t| t == token || token?(t) }
+      out = [token] if out.empty?
+      [out, out.any? { |t| t != token }]
     end
 
     # true when a and b differ by exactly one insertion, deletion or substitution.
@@ -370,6 +380,8 @@ module CJKIndex
       folded.length.times { origin << i; ends << i + 1 }
     end
     needles = normalizer.normalize(query).split(Tokenizer::SEPARATOR).reject(&:empty?)
+    # With expand: every spelling of a needle (at most Normalizer::MAX_COMBINATIONS).
+    needles = needles.flat_map { |needle| normalizer.spellings(needle) }
     ranges = needles.flat_map do |needle|
       found = []
       from = 0
