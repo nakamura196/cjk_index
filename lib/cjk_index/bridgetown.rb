@@ -11,7 +11,7 @@ module CJKIndex
   #   Bridgetown.configure do |config|
   #     init :cjk_index,
   #          output: "cjk-index",               # folder inside the output (default)
-  #          variants: ["ja"],                  # variant tables: ja (default), zh-safe, zh, ko, or a file
+  #          variants: ["ja"],                  # variant tables: ja (default), zh-one-to-one, zh, ko, or a file
   #          indexes: [
   #            { name: "posts",                 # -> output/cjk-index/posts.json
   #              collection: "posts",           # a collection (or a list of them), or...

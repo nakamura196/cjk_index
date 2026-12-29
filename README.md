@@ -231,7 +231,7 @@ end
 # _config.yml
 cjk_index:
   output: assets/cjk-index        # default
-  variants: [ja]                  # default; [ja, zh-safe] adds Traditional/Simplified Chinese
+  variants: [ja]                  # default; [ja, zh-one-to-one] adds Traditional/Simplified Chinese
   indexes:
     - name: posts                 # -> assets/cjk-index/posts.json
       collection: posts
@@ -263,7 +263,7 @@ with `preset: collectionbuilder` and `variants: [ja]`. Set `cjk_index:` in
 
 ```yaml
 cjk_index:
-  variants: [ja, zh-safe]
+  variants: [ja, zh-one-to-one]
 ```
 
 The preset follows CollectionBuilder's own search settings: fields with
@@ -328,7 +328,7 @@ Use `data:` and `ref:` instead of `collection:` for rows of
 ```console
 $ cjk_index build items.csv --ref id --fields title,creator --boost title=3 --filter type --filter date=year -o index.json --runtime cjk-index.js
 $ cjk_index search index.json 鳥瞰図 --filter type=地図 --filter date=1890..1910
-$ cjk_index runtime --variants ja,zh-safe -o cjk-index.js
+$ cjk_index runtime --variants ja,zh-one-to-one -o cjk-index.js
 ```
 
 `build` reads CSV, a JSON array or JSON Lines, from a file or from standard
@@ -379,17 +379,17 @@ Notes on all the adapters: [docs/notes/adapters.md](docs/notes/adapters.md).
 | name | folds | source |
 |---|---|---|
 | `ja` (default) | 409 Japanese old forms and glyph variants → one form (圖→図, 證→証, 禱/祷, 剝/剥) | Jōyō Kanji Table (2010), Jinmeiyō kanji list and kZVariant, via Unihan 18.0 (Unicode License v3) |
-| `zh-safe` | 2,767 Traditional → Simplified pairs that are one-to-one both ways | OpenCC (Apache-2.0) |
+| `zh-one-to-one` | 2,767 Traditional → Simplified pairs that are one-to-one both ways, excluding four pairs of Japanese kanji (機/机, 憐/怜, 棲/栖, 莊/庄); former name `zh-safe` stays as an alias | OpenCC (Apache-2.0) |
 | `zh` | 3,202 Traditional → Simplified (as in 0.1) | OpenCC `TSCharacters.txt` (Apache-2.0); ambiguous entries dropped |
 | `ko` | 5,660 old Hangul characters in the Hanyang Private Use Area → standard jamo | hypua table (Unlicense), from the KTUG Hanyang PUA Table Project |
 
 With several tables, characters linked by any of them fold to one form,
-preferring the table listed first (`[ja, zh-safe]`: 圖, 図, 图 → 図).
+preferring the table listed first (`[ja, zh-one-to-one]`: 圖, 図, 图 → 図).
 
 `zh` also merges characters that are distinct in Japanese and in
 Traditional Chinese: 後 and 后, 發 and 髮 (both 发), 機 and 机. Combined with
-`ja`, it merges 45 such groups of Jōyō and Jinmeiyō kanji. `zh-safe` leaves
-those pairs out, so a Simplified query 发展 does not find 發展. Use `zh-safe`
+`ja`, it merges 45 such groups of Jōyō and Jinmeiyō kanji. `zh-one-to-one` leaves
+those pairs out, so a Simplified query 发展 does not find 發展. Use `zh-one-to-one`
 for Japanese sites that should also match Simplified queries, and `zh` for
 Chinese sites.
 
@@ -397,7 +397,7 @@ Chinese sites.
 characters that neither joins alone: 麵 goes to 麺 in `ja` and to 面 in `zh`,
 so 面 and 麺 become one. The same happens to 歴 and 暦, 髪 and 発, and others.
 On one catalog the query 麺 found 674 records, all of them for 面.
-`[ja, zh-safe]` keeps these apart. It also leaves out some pairs you may want,
+`[ja, zh-one-to-one]` keeps these apart. It also leaves out some pairs you may want,
 such as 録/录 (so 实录 does not find 実録); add those in a table of your own
 (below).
 
@@ -438,7 +438,7 @@ Wide lists merge more than spelling: a list that puts 燕 with 宴 makes
 a search for 燕 (swallow) find 宴 (banquet). Check a list against your own material first.
 
 Browser script size, gzipped (level 9, 1.1.1; KB = 1,024 bytes): no table
-8.8 KB, `ja` 11.4 KB, `ja, zh-safe` 26.2 KB, `ja, zh` 27.8 KB, `ja, ko` 38.0 KB.
+8.8 KB, `ja` 11.4 KB, `ja, zh-one-to-one` 26.2 KB, `ja, zh` 27.8 KB, `ja, ko` 38.0 KB.
 
 The tables are UTF-8 TSV files in `data/` ("variant<TAB>folded", an optional
 comment column, `#` comments); `script/variant_tables.rb` generates them from

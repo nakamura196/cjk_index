@@ -63,8 +63,8 @@ class TestNormalizer < Minitest::Test
     assert_equal "彎", n("彎")
   end
 
-  def test_safe_chinese_table_folds_only_one_to_one_pairs
-    safe = CJKIndex::Normalizer.new(tables: %w[zh-safe])
+  def test_one_to_one_chinese_table_folds_only_one_to_one_pairs
+    safe = CJKIndex::Normalizer.new(tables: %w[zh-one-to-one])
     assert_equal safe.normalize("图书馆"), safe.normalize("圖書館")
     assert_equal "後", safe.normalize("後"), "后 is also a Traditional character"
     assert_equal "發", safe.normalize("發"), "发 stands for 發 and 髮"
@@ -73,8 +73,19 @@ class TestNormalizer < Minitest::Test
     assert_equal "后", full.normalize("後"), "zh keeps the 0.1 behaviour"
   end
 
-  def test_safe_chinese_table_keeps_japanese_characters_apart
-    assert_equal %w[発 髪], %w[發 髮].map { |c| CJKIndex::Normalizer.new(tables: %w[ja zh-safe]).normalize(c) }
+  def test_zh_safe_alias_matches_zh_one_to_one
+    renamed = CJKIndex::Normalizer.new(tables: %w[ja zh-one-to-one])
+    legacy = CJKIndex::Normalizer.new(tables: %w[ja zh-safe])
+    assert_equal renamed.variants, legacy.variants
+    assert_equal renamed.digest, legacy.digest
+    data = { "variants" => %w[ja zh-safe], "variant_digest" => legacy.digest }
+    assert_nil renamed.check!(data)
+    data2 = { "variants" => %w[ja zh-one-to-one], "variant_digest" => renamed.digest }
+    assert_nil legacy.check!(data2)
+  end
+
+  def test_one_to_one_chinese_table_keeps_japanese_characters_apart
+    assert_equal %w[発 髪], %w[發 髮].map { |c| CJKIndex::Normalizer.new(tables: %w[ja zh-one-to-one]).normalize(c) }
     both = CJKIndex::Normalizer.new(tables: %w[ja zh])
     assert_equal both.normalize("発"), both.normalize("髪"), "known: the full table merges them through 发"
   end

@@ -201,7 +201,7 @@ end
 # _config.yml
 cjk_index:
   output: assets/cjk-index        # 既定
-  variants: [ja]                  # 既定。[ja, zh-safe] で繁体字・簡体字もそろえる
+  variants: [ja]                  # 既定。[ja, zh-one-to-one] で繁体字・簡体字もそろえる
   indexes:
     - name: posts                 # -> assets/cjk-index/posts.json
       collection: posts
@@ -233,7 +233,7 @@ CollectionBuilder のサイト（`_data/config-search.csv` があるサイト）
 
 ```yaml
 cjk_index:
-  variants: [ja, zh-safe]
+  variants: [ja, zh-one-to-one]
 ```
 
 この設定は、CollectionBuilder 自身の検索の設定に従う。
@@ -269,7 +269,7 @@ end
 ```console
 $ cjk_index build items.csv --ref id --fields title,creator --boost title=3 --filter type --filter date=year -o index.json --runtime cjk-index.js
 $ cjk_index search index.json 鳥瞰図 --filter type=地図 --filter date=1890..1910
-$ cjk_index runtime --variants ja,zh-safe -o cjk-index.js
+$ cjk_index runtime --variants ja,zh-one-to-one -o cjk-index.js
 ```
 
 `build` は CSV、JSON の配列、JSON Lines を、ファイルか標準入力（`-`）から読む。
@@ -307,22 +307,22 @@ end
 | 名前 | そろえるもの | 出典 |
 |---|---|---|
 | `ja`（既定） | 日本語の旧字・異体字 409 組を 1 つの形に（圖→図、證→証、禱/祷、剝/剥） | 常用漢字表（2010）、人名用漢字、kZVariant（Unihan 18.0 経由、Unicode License v3） |
-| `zh-safe` | 繁体字 → 簡体字のうち、どちら向きにも 1 対 1 の 2,767 組 | OpenCC（Apache-2.0） |
+| `zh-one-to-one` | 繁体字 → 簡体字のうち、どちら向きにも 1 対 1 の 2,767 組（日本語の常用・人名用漢字どうしの 4 組 機/机・憐/怜・棲/栖・莊/庄 も除く。旧名 `zh-safe` も別名として利用可） | OpenCC（Apache-2.0） |
 | `zh` | 繁体字 → 簡体字 3,202 組（0.1 と同じ） | OpenCC の `TSCharacters.txt`（Apache-2.0）。あいまいな項目は除く |
 | `ko` | 私用領域に書かれた古いハングル 5,660 字 → 標準の字母 | hypua の表（Unlicense）。元は KTUG の Hanyang PUA Table Project |
 
 複数の表を指定すると、どれかの表でつながる字はすべて 1 つの形にそろい、
-先に書いた表の形を優先する（`[ja, zh-safe]` なら 圖・図・图 → 図）。
+先に書いた表の形を優先する（`[ja, zh-one-to-one]` なら 圖・図・图 → 図）。
 
 `zh` は、日本語や繁体字では別の字も 1 つにまとめる。後と后、發と髮（どちらも 发）、機と机などである。
 `ja` と合わせると、常用漢字・人名用漢字の 45 組がまとまってしまう。
-`zh-safe` はこうした組を除くので、簡体字の「发展」で「發展」は見つからない。
-日本語のサイトで簡体字の検索語にも応えたいときは `zh-safe`、中国語のサイトでは `zh` を使う。
+`zh-one-to-one` はこうした組を除くので、簡体字の「发展」で「發展」は見つからない。
+日本語のサイトで簡体字の検索語にも応えたいときは `zh-one-to-one`、中国語のサイトでは `zh` を使う。
 
 **日本語の資料では `[ja, zh]` を避ける。** 2 つの表を一緒に使うと、どちらの表も単独ではつながない字がつながる。
 たとえば 麵 は `ja` では 麺、`zh` では 面 になるので、面 と 麺 が同じ字になる。歴 と 暦、髪 と 発 なども同じ。
 ある目録では「麺」で 674 件が見つかり、すべて「面」の資料だった。
-`[ja, zh-safe]` なら分かれたままになる。ただし 録・录 のように、つなぎたい組の一部も除かれる（「实录」で「実録」は見つからない）。
+`[ja, zh-one-to-one]` なら分かれたままになる。ただし 録・录 のように、つなぎたい組の一部も除かれる（「实录」で「実録」は見つからない）。
 必要な組は、自分の表で足す（下の「自分の表を使う」）。
 
 ハングルには表が要らない。合成済みの音節と、字母を並べた書き方は、Unicode の正規化でそろう。
@@ -359,7 +359,7 @@ digest はファイルの中身から作るので、ファイルを直したら�
 自分の資料で確かめてから使う。
 
 ブラウザ用スクリプトの大きさ（gzip 後。圧縮レベル 9、1.1.1、1 KB = 1,024 バイト）: 表なし 8.8 KB、
-`ja` 11.4 KB、`ja, zh-safe` 26.2 KB、`ja, zh` 27.8 KB、`ja, ko` 38.0 KB。
+`ja` 11.4 KB、`ja, zh-one-to-one` 26.2 KB、`ja, zh` 27.8 KB、`ja, ko` 38.0 KB。
 
 表は `data/` にある UTF-8 の TSV ファイルである（「異体字<TAB>そろえた形」、任意で注記の列、`#` で注記）。
 `script/variant_tables.rb` が出典から作り直す。出典・規則・件数:
