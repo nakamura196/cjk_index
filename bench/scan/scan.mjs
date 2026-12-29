@@ -7,6 +7,11 @@
 // scan:   JSON.parse of the already folded text, then for each query fold the
 //         query and look for it in every field of every record (indexOf),
 //         score = occurrences x field boost, sorted by score
+// split:  the split index. Each trial starts from a freshly loaded manifest, so
+//         searchAsync fetches and parses the shards of the query, as a first
+//         search on a page does. fetch is answered from memory (no network
+//         time); bytes are the gzip sizes of the files. "session" is all the
+//         queries one after another on one page, each shard fetched once.
 // fold:   what folding the raw text costs in the browser; add it once to the
 //         load when the folded text is not shipped, or to every query when
 //         nothing is kept
@@ -38,6 +43,38 @@ function scan(rows, boosts, query) {
   return hits.sort((a, b) => b[1] - a[1]);
 }
 
+async function split(dir, meta) {
+  const text = Object.fromEntries(Object.keys(meta.split_gzip).map((f) => [f, fs.readFileSync(path.join(dir, 'split', f), 'utf8')]));
+  const base = 'https://example.test/';
+  let fetched = [];
+  globalThis.fetch = (url) => {
+    const f = String(url).replace(base, '');
+    fetched.push(f);
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(text[f])) });
+  };
+  const size = (files) => files.reduce((n, f) => n + meta.split_gzip[f], 0);
+  const out = { ms: [], bytes: [], files: [], refs: [], load: Infinity };
+  for (const q of meta.queries) {
+    let ms = Infinity, results;
+    for (let i = 0; i < 15; i++) {
+      let t = now();
+      const idx = await CJKIndex.load(`${base}index.json`);
+      out.load = Math.min(out.load, now() - t);
+      fetched = [];
+      t = now();
+      results = await idx.searchAsync(q);
+      ms = Math.min(ms, now() - t);
+    }
+    out.ms.push(ms); out.bytes.push(size(fetched)); out.files.push(fetched.length);
+    out.refs.push(new Set(results.map((r) => r.ref)));
+  }
+  fetched = [];
+  const page = await CJKIndex.load(`${base}index.json`);
+  for (const q of meta.queries) await page.searchAsync(q);
+  out.session = size(fetched);
+  return out;
+}
+
 for (const name of names.length ? names : fs.readdirSync(out).filter((d) => fs.existsSync(path.join(out, d, 'meta.json')))) {
   const dir = path.join(out, name);
   const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
@@ -66,9 +103,19 @@ for (const name of names.length ? names : fs.readdirSync(out).filter((d) => fs.e
     const onlyX = [...x].filter((r) => !y.has(r)).length, onlyY = [...y].filter((r) => !x.has(r)).length;
     if (onlyX || onlyY) differ.push(`${q} index+${onlyX} scan+${onlyY}`);
   }
+  const s = await split(dir, meta);
+  meta.queries.forEach((q, i) => {
+    const x = new Set(idx.search(q).map((h) => h.ref));
+    if (x.size !== s.refs[i].size || [...x].some((ref) => !s.refs[i].has(ref))) differ.push(`${q} split differs`);
+  });
   const r = (x) => Number(x.toPrecision(2));
   console.log(JSON.stringify({ name, docs: meta.docs, chars: meta.chars,
     gzip_MB: { index: r(meta.index_gzip / 1e6), folded: r(meta.normalized_gzip / 1e6), raw: r(meta.raw_gzip / 1e6) },
     load_ms: { index: r(load.index), scan: r(load.scan) }, fold_ms: r(fold),
-    query_ms: { index: [r(median(t.index)), r(Math.max(...t.index))], scan: [r(median(t.scan)), r(Math.max(...t.scan))] }, differ }));
+    query_ms: { index: [r(median(t.index)), r(Math.max(...t.index))], scan: [r(median(t.scan)), r(Math.max(...t.scan))],
+      split: [r(median(s.ms)), r(Math.max(...s.ms))] },
+    split_KB: { manifest: r(meta.split_manifest_gzip / 1e3), per_query: [r(median(s.bytes) / 1e3), r(Math.max(...s.bytes) / 1e3)],
+      first_search: [r((meta.split_manifest_gzip + median(s.bytes)) / 1e3), r((meta.split_manifest_gzip + Math.max(...s.bytes)) / 1e3)],
+      session: r(s.session / 1e3) },
+    split_load_ms: r(s.load), requests: [median(s.files), Math.max(...s.files)], differ }));
 }
