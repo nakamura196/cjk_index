@@ -52,9 +52,20 @@ class TestExpand < Minitest::Test
   end
 
   def test_expanded_matches_weigh_less
-    s = CJKIndex::Searcher.new(builder(%w[zh]))
+    b = CJKIndex::Builder.new(fields: %w[title], normalizer: normalizer(%w[zh]))
+    b.add("trad", "title" => "發展の歴史")
+    b.add("simp", "title" => "发展的歴史")
+    s = CJKIndex::Searcher.new(b)
     scores = s.search("发展").to_h { |r| [r[:ref], r[:score]] }
-    assert_operator scores["a"], :<, scores["g"]
+    assert_operator scores["trad"], :<, scores["simp"]
+    assert_in_delta scores["simp"] * CJKIndex::Searcher::EXPANDED, scores["trad"], 1e-9
+  end
+
+  def test_expansion_skips_already_folded_and_empty_entries
+    exp = normalizer(%w[zh]).expansion
+    assert_empty exp.select { |_, v| v.empty? }
+    refute exp.key?("浄"), "净 folds to Joyo kanji 浄 under [ja, zh-safe] and must not expand 浄"
+    assert_equal %w[浄土], normalizer(%w[zh]).spellings("浄土")
   end
 
   def test_expand_does_not_touch_the_index

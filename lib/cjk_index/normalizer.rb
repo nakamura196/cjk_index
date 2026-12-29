@@ -135,7 +135,14 @@ module CJKIndex
 
           simp, trads = line.split("\t")
           key = normalize(simp)
+          # If simp is already folded to another character by the variant tables
+          # (e.g. 净 -> 浄 with [ja, zh-safe]), do not attach an expansion to that
+          # folded character, which may be a Japanese kanji.
+          next unless key == simp
+
           list = trads.split.map { |t| normalize(t) }.reject { |t| t.empty? || t == key }
+          next if list.empty?
+
           map[key] = ((map[key] || []) | list).freeze
         end
       end.freeze

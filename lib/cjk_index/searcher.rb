@@ -115,25 +115,23 @@ module CJKIndex
         end
         return [] if parts.any? { |_, pos| pos.empty? }
 
-        parts = parts.sort_by.with_index { |(_, pos), i| [pos.size, i] }
-        rare_offset, rare = parts.first
-        hits = {}
-        rare.each do |key, set|
-          tf = set.count do |pos|
-            start = pos - rare_offset
-            parts.drop(1).all? { |offset, other| other[key]&.include?(start + offset) }
-          end
-          hits[key] = tf if tf.positive?
-        end
+        hits = match_phrase(parts)
         docs = hits.keys.map { |key| key / nf }.to_set
         docs_so_far = docs_so_far ? docs_so_far & docs : docs
         return [] if docs_so_far.empty?
 
+        # When expansion fired, only hits that did not also match the original
+        # query tokens are weighted down by EXPANDED.
+        exact_keys = if expanded
+                       ep = phrase.map { |token, offset| [offset, positions([token])] }
+                       ep.any? { |_, pos| pos.empty? } ? Set.new : match_phrase(ep).keys.to_set
+                     end
+
         # idf counts every document with the phrase, not only those that also
         # have the phrases before it: the order of the words does not matter.
         idf = Math.log(1 + ((n - docs.size + 0.5) / (docs.size + 0.5)))
-        weight = expanded ? EXPANDED : 1
         hits.each do |key, tf|
+          weight = expanded && !exact_keys.include?(key) ? EXPANDED : 1
           doc = key / nf
           field = key % nf
           norm = 1 - B + (B * @lengths[key] / @avg_length[field])
@@ -265,6 +263,21 @@ module CJKIndex
     def pass?(doc, conditions) = conditions.all? { |f, test| test.call(f[:docs][doc]) }
 
     def latin?(token) = !token.match?(Tokenizer::CJK)
+
+    # "doc * nf + field" => phrase occurrences for sorted [offset, positions] parts.
+    def match_phrase(parts)
+      parts = parts.sort_by.with_index { |(_, pos), i| [pos.size, i] }
+      rare_offset, rare = parts.first
+      hits = {}
+      rare.each do |key, set|
+        tf = set.count do |pos|
+          start = pos - rare_offset
+          parts.drop(1).all? { |offset, other| other[key]&.include?(start + offset) }
+        end
+        hits[key] = tf if tf.positive?
+      end
+      hits
+    end
 
     # "doc * nf + field" => Set of positions, merged over the alternatives.
     def positions(tokens)
