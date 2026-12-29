@@ -18,8 +18,10 @@ module CJKIndex
   #            from the Joyo and Jinmeiyo kanji lists and Unihan. Default.
   #   zh       Traditional -> Simplified Chinese, from OpenCC. Opt in: it also
   #            merges characters that are distinct in Japanese (後 and 后).
-  #   zh-safe  The pairs of zh that are one-to-one both ways (圖 -> 图 but
-  #            not 後 -> 后 or 發/髮 -> 发). Opt in.
+  #   zh-one-to-one  The pairs of zh that are one-to-one both ways (圖 -> 图
+  #                  but not 後 -> 后 or 發/髮 -> 发), plus four pairs of
+  #                  Japanese kanji kept apart (機/机, 憐/怜, 棲/栖, 莊/庄).
+  #                  Opt in. Also accepted under the former name zh-safe.
   #   ko       Old Hangul in the Hanyang Private Use Area -> standard jamo
   #            sequences (one character -> several). Opt in.
   # With several tables, characters linked by any table fold to one form,
@@ -43,8 +45,11 @@ module CJKIndex
     TABLES = {
       "ja" => "ja-kyujitai.tsv",
       "zh" => "zh-hant-hans.tsv",
-      "zh-safe" => "zh-hant-hans-safe.tsv",
+      "zh-one-to-one" => "zh-hant-hans-safe.tsv",
       "ko" => "ko-hanyang-pua.tsv"
+    }.freeze
+    TABLE_ALIASES = {
+      "zh-safe" => "zh-one-to-one"
     }.freeze
     DEFAULT_TABLES = %w[ja].freeze
 
@@ -63,12 +68,15 @@ module CJKIndex
       @default ||= new
     end
 
+    def self.canonical_table(name) = TABLE_ALIASES.fetch(name.to_s, name.to_s)
+
     # Pairs [variant, folded] of a built-in table, or of a table file of your
     # own (a name that is not built in, resolved against base).
     def self.read_table(name, base: Dir.pwd)
-      return read_groups(name, File.expand_path(name, base)) unless TABLES.key?(name)
+      canonical = canonical_table(name)
+      return read_groups(name, File.expand_path(name, base)) unless TABLES.key?(canonical)
 
-      lines(File.join(DATA_DIR, TABLES[name])).map { |_, line| line.split("\t")[0, 2] }
+      lines(File.join(DATA_DIR, TABLES[canonical])).map { |_, line| line.split("\t")[0, 2] }
     end
 
     def self.lines(path) # :nodoc:
@@ -117,7 +125,9 @@ module CJKIndex
     # normalizer. An index without a digest predates 1.0: it still loads, but
     # it folded with older tables and should be rebuilt.
     def check!(data)
-      if tables != data["variants"]
+      built = Array(data["variants"]).map { |t| self.class.canonical_table(t) }
+      current = tables.map { |t| self.class.canonical_table(t) }
+      if current != built
         raise ArgumentError, "cjk_index: index built with variant tables #{data['variants'].inspect} " \
                              "but this normalizer folds with #{tables.inspect}; rebuild both together"
       end

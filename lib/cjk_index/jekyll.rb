@@ -9,7 +9,7 @@ module CJKIndex
   #
   #   cjk_index:
   #     output: assets/cjk-index          # where files are written (default)
-  #     variants: [ja]                    # variant tables: ja (default), zh-safe, zh, ko, or a file of your own
+  #     variants: [ja]                    # variant tables: ja (default), zh-one-to-one, zh, ko, or a file of your own
   #     indexes:
   #       - name: posts                   # -> assets/cjk-index/posts.json
   #         collection: posts             # a Jekyll collection, or...
