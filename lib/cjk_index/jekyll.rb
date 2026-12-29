@@ -10,6 +10,7 @@ module CJKIndex
   #   cjk_index:
   #     output: assets/cjk-index          # where files are written (default)
   #     variants: [ja]                    # variant tables: ja (default), zh-safe, zh, ko, or a file of your own
+  #     expand: [zh]                      # query side only: 发 also finds 發 and 髮 (default: none)
   #     indexes:
   #       - name: posts                   # -> assets/cjk-index/posts.json
   #         collection: posts             # a Jekyll collection, or...
@@ -66,7 +67,8 @@ module CJKIndex
         return unless config.is_a?(Hash) && config["enabled"] != false
 
         output = config.fetch("output", DEFAULT_OUTPUT).sub(%r{\A/+}, "").sub(%r{/+\z}, "")
-        normalizer = Normalizer.new(tables: Array(config.fetch("variants", Normalizer::DEFAULT_TABLES)), base: site.source)
+        normalizer = Normalizer.new(tables: Array(config.fetch("variants", Normalizer::DEFAULT_TABLES)), base: site.source,
+                                    expand: Array(config.fetch("expand", [])))
         site.static_files << GeneratedFile.new(site, output, RUNTIME_NAME, Runtime.source(normalizer: normalizer))
         indexes = if config.key?("indexes")
                     Array(config["indexes"])

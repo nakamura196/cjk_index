@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- New option `expand: [zh]` (Jekyll and Bridgetown config, `--expand zh` for
+  `build` and `runtime`, `expand` of `CJKIndex::RakeTask`, `Normalizer.new(expand:)`).
+  A Simplified character in a query also searches the Traditional characters
+  it comes from, so 发展 finds 發展 and 発展 with `[ja, zh-safe]`. Only
+  characters that Japanese does not use are expanded (163, in
+  `data/zh-expand.tsv`): 后 does not find 後, and 机 does not find 機.
+  Expanded hits rank lower, and highlights follow. Off by default. It acts on
+  the query only: the index tokens and the digest are unchanged, so indexes
+  need no rebuild; the browser script must be regenerated to use it.
+
 ## 1.1.3 (2026-12-18)
 
 - Ranking of queries with two or more words: each word is now weighted by the

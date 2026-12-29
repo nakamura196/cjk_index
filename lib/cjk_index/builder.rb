@@ -139,7 +139,7 @@ module CJKIndex
       raise ArgumentError, "cjk_index: a split index is read with Builder.read(directory)" unless data["tokens"]
 
       filters = (data["filters"] || {}).transform_values { |f| f.slice("kind", "separator") }
-      normalizer ||= Normalizer.new(tables: data["variants"])
+      normalizer ||= Normalizer.new(tables: data["variants"], expand: data["expand"] || [])
       normalizer.check!(data)
       builder = new(fields: data["fields"], boosts: data["fields"].zip(data["boosts"]).to_h,
                     normalizer: normalizer, filters: filters)
@@ -319,7 +319,7 @@ module CJKIndex
         "filters" => @filters.to_h do |name, spec|
           [name, { "kind" => spec["kind"], "docs" => @filter_values.map { |v| v && v[name] } }]
         end
-      }
+      }.merge(expand_h)
     end
 
     private
@@ -333,8 +333,11 @@ module CJKIndex
         "boosts" => @boosts.map { |b| b == b.to_i ? b.to_i : b },
         "refs" => @refs.dup,
         "lengths" => @lengths.dup
-      }
+      }.merge(expand_h)
     end
+
+    # "expand" is written only when used; it is query-side and not part of the digest.
+    def expand_h = @normalizer.expand.empty? ? {} : { "expand" => @normalizer.expand }
 
     def filters_h = @filters.to_h { |name, spec| [name, filter_to_h(name, spec)] }
 

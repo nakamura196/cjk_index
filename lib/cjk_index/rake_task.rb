@@ -27,7 +27,7 @@ module CJKIndex
   # records can be set instead of source: an Array of Hashes, or an object
   # that responds to call and returns one (e.g. a lambda reading the database).
   class RakeTask < Rake::TaskLib
-    attr_accessor :name, :source, :records, :output, :runtime, :ref, :fields, :boosts, :filters, :variants, :format,
+    attr_accessor :name, :source, :records, :output, :runtime, :ref, :fields, :boosts, :filters, :variants, :expand, :format,
                   :description
 
     def initialize(name = :cjk_index)
@@ -36,6 +36,7 @@ module CJKIndex
       @boosts = {}
       @filters = {}
       @variants = Normalizer::DEFAULT_TABLES
+      @expand = []
       @description = "Build the CJK search index"
       yield self if block_given?
       define
@@ -47,7 +48,7 @@ module CJKIndex
 
       data = records.respond_to?(:call) ? records.call : records
       data ||= source ? CLI.read_records(source.to_s, format || CLI.format_of(source)) : raise(CLI::Error, "#{name}: set source or records")
-      builder = CLI.build_index(records: data, ref: ref, fields: fields, boosts: boosts, filters: filters, variants: variants)
+      builder = CLI.build_index(records: data, ref: ref, fields: fields, boosts: boosts, filters: filters, variants: variants, expand: expand)
       write(output, builder.to_json)
       write(runtime, Runtime.source(normalizer: builder.normalizer)) if runtime
       builder
