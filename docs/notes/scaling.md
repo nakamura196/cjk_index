@@ -375,3 +375,21 @@ inverted index is the bytes a page must load, not query time (bench/scan/).
 
 Limits: Node on a fast, busy machine; no phone, no real network, no memory;
 order of results and Latin-script queries not compared.
+
+## 2026-12-23: totals and times for the split index
+
+Why: the mentor pointed out that comparing only the manifest with the whole
+folded text is not fair, and that the split index had no query times.
+
+Measured: bench/scan/ now writes the split index too, and counts the manifest
+plus the shards, for one query and for all 20 on one page; tables in
+bench/scan/README.md. The whole table was measured again.
+
+Found: one query on 16,951 catalog records loads 110 KB (max 190 KB), 20
+queries 0.91 MB, against 4.0 MB of folded text. At 1,000 records 20 queries
+load 0.60 MB against 0.24 MB, so there the scan is better; at 5,000 records
+0.81 against 1.2 MB. A split query takes 0.3-0.6 ms (max 16 ms) without network
+time, parsing its shards included.
+
+Correction to 2026-12-22: "the split index is what pays" holds from several
+thousand catalog records on, not for a thousand.

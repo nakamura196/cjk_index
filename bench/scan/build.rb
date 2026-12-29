@@ -9,13 +9,13 @@
 #   <name>/index.json       the index, one file
 #   <name>/normalized.json  [[ref, title, author, text], ...], folded as the index folds
 #   <name>/raw.json         the same, not folded
+#   <name>/split/           the index, split (default shard size)
 #   <name>/meta.json        sizes (gzip level 9), queries and boosts
 # and cjk-index.js, the browser runtime.
 
 require "cjk_index"
 require "fileutils"
 require "json"
-require "tmpdir"
 require "zlib"
 require_relative "../corpus"
 
@@ -36,16 +36,15 @@ specs.each do |spec|
   rows = ->(&f) { JSON.generate(src.docs.map { |ref, d| [ref, *src.fields.map { |k| f.call(d[k].to_s) }] }) }
   normalized = rows.call { |s| norm.normalize(s) }
   raw = rows.call { |s| s }
-  manifest = Dir.mktmpdir do |tmp|
-    builder.write_split(File.join(tmp, "s"))
-    gz.call(File.read(File.join(tmp, "s", "index.json")))
-  end
+  split = File.join(dir, "split")
+  builder.write_split(split)
+  split_gzip = Dir.children(split).to_h { |f| [f, gz.call(File.binread(File.join(split, f)))] }
   File.write(File.join(dir, "index.json"), index)
   File.write(File.join(dir, "normalized.json"), normalized)
   File.write(File.join(dir, "raw.json"), raw)
   meta = { name: src.name, docs: src.docs.size, chars: src.docs.sum { |_, d| src.fields.sum { |k| d[k].to_s.size } },
            index_gzip: gz.call(index), normalized_gzip: gz.call(normalized), raw_gzip: gz.call(raw),
-           split_manifest_gzip: manifest, fields: src.fields, boosts: src.boosts, queries: src.queries }
+           split_manifest_gzip: split_gzip.fetch("index.json"), split_gzip: split_gzip, fields: src.fields, boosts: src.boosts, queries: src.queries }
   File.write(File.join(dir, "meta.json"), JSON.generate(meta))
-  puts meta.except(:queries, :fields, :boosts).to_json
+  puts meta.except(:queries, :fields, :boosts, :split_gzip).to_json
 end
