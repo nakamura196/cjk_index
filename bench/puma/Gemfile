@@ -4,5 +4,5 @@
 source "https://rubygems.org"
 
 gem "cjk_index", path: "../.."
-gem "puma", "8.0.2"
+gem "puma", "8.0.4"
 gem "rack", "3.2.9"
